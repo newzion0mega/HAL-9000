@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Silver lens ring -->
+    <path android:fillColor="#9EA6B0" android:pathData="M54,18a36,36 0 1,0 0,72a36,36 0 1,0 0,-72z" />
+    <!-- Dark barrel -->
+    <path android:fillColor="#090A0E" android:pathData="M54,22a32,32 0 1,0 0,64a32,32 0 1,0 0,-64z" />
+    <!-- Deep crimson outer glow -->
+    <path android:fillColor="#8C0810" android:pathData="M54,26a28,28 0 1,0 0,56a28,28 0 1,0 0,-56z" />
+    <!-- Bright scarlet mid glow -->
+    <path android:fillColor="#E11419" android:pathData="M54,34a20,20 0 1,0 0,40a20,20 0 1,0 0,-40z" />
+    <!-- Amber-yellow central pinpoint -->
+    <path android:fillColor="#FFD84D" android:pathData="M54,46a8,8 0 1,0 0,16a8,8 0 1,0 0,-16z" />
+    <path android:fillColor="#FFF8D6" android:pathData="M54,50a4,4 0 1,0 0,8a4,4 0 1,0 0,-8z" />
+</vector>

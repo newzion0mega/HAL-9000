@@ -1,0 +1,33 @@
+{
+  "name": "HAL 9000 — Discovery One",
+  "short_name": "HAL 9000",
+  "description": "Ambient AI Assistant with Live Telemetry, Voice, and Optical Sensors",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07080a",
+  "theme_color": "#07080a",
+  "orientation": "any",
+  "share_target": {
+    "action": "/api/share-screenshot",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "screenshot",
+          "accept": ["image/*"]
+        }
+      ]
+    }
+  },
+  "icons": [
+    {
+      "src": "/hal-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

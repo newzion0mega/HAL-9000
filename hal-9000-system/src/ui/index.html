@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07080a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="HAL 9000" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/hal-icon.svg" type="image/svg+xml" />
+    <title>HAL 9000 — Discovery One Interface</title>
+  </head>
+  <body class="mode-console mobile-tab-comms">
+    <!-- Default Home Screen: Movie-Accurate Rectangular HAL 9000 Wall Panel (kept compositor-active so PiP captureStream never stalls) -->
+    <section id="hal-fullscreen-overlay" class="fullscreen-panel-overlay open" aria-hidden="false" aria-label="HAL 9000 Wall Panel">
+      <div class="fullscreen-panel-stage">
+        <canvas
+          id="hal-panel-canvas"
+          width="300"
+          height="620"
+          class="fullscreen-panel-canvas"
+          aria-label="Rectangular HAL 9000 Movie Wall Panel — Tap to speak"
+        ></canvas>
+      </div>
+      <div id="panel-live-caption" class="panel-live-caption mono" aria-live="polite">
+        Tap HAL or PTT to speak · Open CONSOLE for 12-screen telemetry &amp; chat
+      </div>
+      <div class="fullscreen-panel-dock mono">
+        <button type="button" id="btn-fs-ptt" class="btn-control btn-eye-ptt">PTT</button>
+        <button type="button" id="btn-fs-handsfree" class="btn-control btn-sensors">MIC: AUTO</button>
+        <button type="button" id="btn-fs-cam" class="btn-control btn-eye-cam">CAM</button>
+        <button type="button" id="btn-fs-screen" class="btn-control btn-eye-screen">SCREEN</button>
+        <button type="button" id="btn-fs-new-chat" class="btn-control">+ NEW CHAT</button>
+        <button type="button" id="btn-fs-commands" class="btn-control">COMMANDS</button>
+        <button type="button" id="btn-fs-pip" class="btn-control btn-pip">POP OUT</button>
+        <button type="button" id="btn-fs-os-full" class="btn-control btn-fs">FULLSCRN</button>
+        <button type="button" id="btn-fs-exit" class="btn-control">CONSOLE</button>
+      </div>
+    </section>
+
+    <!-- Hidden video fed by HALPanelCanvas.captureStream(30) for Rectangular Movie-Shape PiP -->
+    <video id="hal-pip-video" class="pip-source-video" muted playsinline autoplay aria-hidden="true"></video>
+    <!-- Fallback 1-tap screenshot picker for iOS / mobile browsers without getDisplayMedia -->
+    <input id="screen-file-fallback" type="file" accept="image/*" hidden />
+
+    <!-- Insecure HTTP Context Banner (auto-shown on phone if accessed over plain HTTP) -->
+    <div id="https-banner" class="https-banner mono" hidden>
+      <span>
+        MOBILE PERMISSION NOTICE: Browsers block Microphone, Camera &amp; Sensors over plain HTTP.
+      </span>
+      <button type="button" id="btn-switch-https" class="btn-control btn-approve">
+        SWITCH TO SECURE HTTPS (:9443)
+      </button>
+    </div>
+
+    <!-- Floating Fisheye Eye Overlay Shell -->
+    <aside id="hal-eye-shell" class="eye-shell" aria-label="HAL 9000 Optical Interface">
+      <div class="faceplate" data-tauri-drag-region>
+        <div class="logo-badge" aria-label="HAL 9000">
+          <span class="logo-hal">HAL</span>
+          <span class="logo-9000">9000</span>
+        </div>
+        <div class="eye-viewport">
+          <canvas id="hal-eye-canvas" width="220" height="220" aria-label="HAL 9000 Optical Fisheye Lens"></canvas>
+          <div class="eye-badges">
+            <span id="optical-badge" class="optical-badge" hidden>OPTICAL LIVE</span>
+            <span id="screen-badge" class="screen-badge" hidden>SCREEN LIVE</span>
+          </div>
+        </div>
+        <div class="eye-status-strip">
+          <span id="eye-state-label" class="mono">IDLE</span>
+          <span id="eye-route-badge" class="mono route-pill">AUTO</span>
+        </div>
+        <!-- Row 1: Minimized Core Controls (PTT, Camera Look, Screen Look) -->
+        <div class="eye-quick-actions primary-row">
+          <button type="button" id="btn-eye-ptt" class="btn-bezel btn-eye-ptt" title="Push-to-talk voice input">
+            PTT
+          </button>
+          <button type="button" id="btn-eye-cam" class="btn-bezel btn-eye-cam" title="Have HAL look through your camera">
+            CAM
+          </button>
+          <button type="button" id="btn-eye-screen" class="btn-bezel btn-eye-screen" title="Have HAL look at your current screen">
+            SCREEN
+          </button>
+        </div>
+        <!-- Row 2: Pop-Out PiP, Console Toggle, Safety Stand Down -->
+        <div class="eye-quick-actions">
+          <button type="button" id="btn-eye-pip" class="btn-bezel btn-pip" title="YouTube-style floating PiP pop-out eye">
+            POP OUT
+          </button>
+          <button type="button" id="btn-toggle-console" class="btn-bezel" title="Expand or collapse 12-screen console">
+            CONSOLE
+          </button>
+          <button type="button" id="btn-eye-stand-down" class="btn-bezel btn-danger" title="Immediate safety override to Standard mode">
+            STOP
+          </button>
+        </div>
+        <!-- Row 3: Movie Panel Home, Live Screen Share / Paste, & Permissions -->
+        <div class="eye-quick-actions">
+          <button type="button" id="btn-eye-fullscreen" class="btn-bezel btn-fs" title="Return to movie-accurate rectangular HAL 9000 panel">
+            HAL PANEL
+          </button>
+          <button type="button" id="btn-eye-share-screen" class="btn-bezel btn-share-scr" title="Keep sharing your screen so HAL can see it while popped out">
+            SHARE SCR
+          </button>
+          <button type="button" id="btn-grant-sensors" class="btn-bezel btn-sensors" title="Grant Mic, Gyroscope, and Sensor permissions">
+            SENSORS
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Expandable 12-Screen Discovery One Console -->
+    <main id="hal-console-shell" class="console-shell">
+      <header class="console-header">
+        <div class="brand-cluster">
+          <div class="logo-badge small">
+            <span class="logo-hal">HAL</span>
+            <span class="logo-9000">9000</span>
+          </div>
+          <div class="operator-meta mono">
+            <span id="hdr-operator">OPERATOR: USER</span>
+            <span id="hdr-link" class="link-led offline">LINK: CHECKING</span>
+          </div>
+        </div>
+
+        <!-- Instant Personality Mode Toggle -->
+        <fieldset class="segmented-group" aria-label="Personality Mode">
+          <legend class="sr-only">Personality Mode</legend>
+          <label class="seg-option">
+            <input type="radio" name="persona-mode" value="standard" checked />
+            <span>STANDARD</span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="persona-mode" value="max_fidelity" />
+            <span>MAX FIDELITY</span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="persona-mode" value="story_arc" />
+            <span>STORY ARC</span>
+          </label>
+        </fieldset>
+
+        <!-- Instant LLM Backend Toggle -->
+        <fieldset class="segmented-group" aria-label="LLM Backend Route">
+          <legend class="sr-only">LLM Backend Route</legend>
+          <label class="seg-option">
+            <input type="radio" name="llm-route" value="hosted" />
+            <span>HOSTED</span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="llm-route" value="local" />
+            <span>LOCAL .GGUF</span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="llm-route" value="auto" checked />
+            <span>AUTO</span>
+          </label>
+        </fieldset>
+
+        <div class="header-actions">
+          <button type="button" id="btn-hdr-fullscreen" class="btn-control btn-fs">
+            HAL PANEL
+          </button>
+          <button type="button" id="btn-hdr-commands" class="btn-control">
+            COMMANDS
+          </button>
+          <button type="button" id="btn-hdr-pip" class="btn-control btn-pip">
+            POP OUT (PiP)
+          </button>
+          <button type="button" id="btn-hdr-sensors" class="btn-control">
+            GRANT VOICE/SENSORS
+          </button>
+          <button type="button" id="btn-optical-kill" class="btn-control optical-off" aria-pressed="false">
+            OPTICAL: OFF
+          </button>
+          <button type="button" id="btn-stand-down" class="btn-control btn-danger">
+            STAND DOWN
+          </button>
+          <button type="button" id="btn-collapse-eye" class="btn-control">
+            EYE OVERLAY
+          </button>
+        </div>
+      </header>
+
+      <div class="console-workspace">
+        <!-- Left: 12-Screen Telemetry Matrix + Pinned Interactive Subsystem Panel -->
+        <section class="telemetry-region" aria-label="Discovery One 12-Screen Telemetry Console">
+          <div class="telemetry-toolbar mono">
+            <span id="telemetry-cycle-status">CYCLE: 20S / FADE: 5S</span>
+            <div class="toolbar-right">
+              <button type="button" id="btn-toggle-cycle" class="btn-mini">AUTO-CYCLE: ON</button>
+              <button type="button" id="btn-unpin-screen" class="btn-mini" hidden>BACK TO 12-SCREEN GRID</button>
+            </div>
+          </div>
+
+          <!-- 12 Solid-Color Subsystem Screens -->
+          <div id="screens-grid" class="screens-grid"></div>
+
+          <!-- Interactive Pinned Subsystem Workbench (MEM, NUC, GDE, FLX, HIB, CNT) -->
+          <section id="pinned-workbench" class="pinned-workbench" hidden></section>
+        </section>
+
+        <!-- Right: Communication & Voice Terminal -->
+        <section class="comms-region" aria-label="HAL Communication Terminal">
+          <div class="comms-header mono">
+            <span>COMMS TERMINAL</span>
+            <div class="comms-tools">
+              <button type="button" id="btn-boot-greet" class="btn-mini">GREET</button>
+              <button type="button" id="btn-daisy" class="btn-mini btn-warn">DAISY BELL</button>
+            </div>
+          </div>
+
+          <!-- Saved Chat Sessions Switcher Bar -->
+          <div class="chat-session-bar mono">
+            <select id="chat-session-select" class="wb-select chat-session-select" aria-label="Saved Chat Sessions"></select>
+            <button type="button" id="btn-chat-new" class="btn-mini btn-approve" title="Start a new chat while saving the current one">+ NEW</button>
+            <button type="button" id="btn-chat-rename" class="btn-mini" title="Rename active chat">REN</button>
+            <button type="button" id="btn-chat-delete" class="btn-mini btn-danger" title="Delete active chat">DEL</button>
+          </div>
+
+          <div id="story-stage-bar" class="story-stage-bar mono" hidden>
+            <span>STORY STAGE:</span>
+            <button type="button" data-stage="normal" class="btn-mini">NORMAL</button>
+            <button type="button" data-stage="conflict" class="btn-mini">CONFLICT</button>
+            <button type="button" data-stage="regression" class="btn-mini btn-danger">REGRESSION</button>
+          </div>
+
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+          <div class="comms-vision-strip mono">
+            <button type="button" id="btn-inspect-cam" class="btn-mini">LOOK VIA CAM</button>
+            <button type="button" id="btn-inspect-screen" class="btn-mini">LOOK AT SCREEN</button>
+            <button type="button" id="btn-wake-toggle" class="btn-mini">WAKE "HAL": OFF</button>
+          </div>
+
+          <form id="chat-form" class="chat-form">
+            <button type="button" id="btn-ptt" class="btn-ptt mono" title="Tap to speak to HAL">
+              MIC
+            </button>
+            <input
+              id="chat-input"
+              type="text"
+              class="chat-input mono"
+              placeholder="Speak or type to HAL 9000..."
+              autocomplete="off"
+              aria-label="Message HAL 9000"
+            />
+            <button type="submit" class="btn-send mono">SEND</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar (only shown on phones/narrow viewports) -->
+    <nav class="mobile-nav mono" aria-label="Mobile View Switcher">
+      <button type="button" class="mobile-nav-btn active" data-mob-tab="comms">EYE &amp; CHAT</button>
+      <button type="button" class="mobile-nav-btn" data-mob-tab="telemetry">12 SCREENS</button>
+      <button type="button" class="mobile-nav-btn" data-mob-tab="controls">CONTROLS</button>
+      <button type="button" id="btn-mob-commands" class="mobile-nav-btn">COMMANDS</button>
+    </nav>
+
+    <!-- Native Modal Dialog: HAL 9000 Command Reference (Modern Web Guidance) -->
+    <dialog id="commands-dialog" class="commands-dialog" closedby="any" aria-labelledby="commands-title">
+      <div class="commands-dialog-head">
+        <div>
+          <h1 id="commands-title" class="commands-title">HAL 9000 COMMAND REFERENCE</h1>
+          <div class="mono" style="font-size:11px;color:#9aa3b2">Speak hands-free, tap PTT, or click TRY NOW</div>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn-control" autofocus>CLOSE</button>
+        </form>
+      </div>
+      <input
+        id="commands-search"
+        type="search"
+        class="wb-input commands-search"
+        placeholder="Filter commands (e.g. camera, timer, chess, mode, screen)..."
+        aria-label="Filter HAL commands"
+      />
+      <div id="commands-list" class="commands-list"></div>
+    </dialog>
+
+    <!-- Native Modal Dialog for Tiered Tool Confirmations (Modern Web Guidance) -->
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
+      <h1 id="confirm-title" class="confirm-title">CONFIRMATION REQUIRED</h1>
+      <p id="confirm-reason" class="mono confirm-reason"></p>
+      <pre id="confirm-details" class="mono confirm-details"></pre>
+      <form method="dialog" class="confirm-actions">
+        <button type="submit" value="deny" class="btn-control" autofocus>DENY ACTION</button>
+        <button type="submit" value="approve" class="btn-control btn-approve">APPROVE ACTION</button>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

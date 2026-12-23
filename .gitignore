@@ -1,0 +1,56 @@
+# Private / original conversation exports & compiled APKs (may embed local IPs)
+*CONVERSATION*.pdf
+*GEMINI*.pdf
+*.apk
+*.aab
+
+# Local live configuration (use hal.config.example.yaml as a template)
+hal-9000-system/config/hal.config.yaml
+
+# Runtime data, TLS certificates/private keys, SQLite memory, and logs
+hal-9000-system/data/
+
+# Large downloaded / local model binaries (fetch TTS via scripts/fetch_assets.py)
+hal-9000-system/models/stt/
+hal-9000-system/models/tts/*.onnx
+hal-9000-system/models/tts/*.onnx.json
+hal-9000-system/models/gguf/*.gguf
+hal-9000-system/models/wakeword/
+hal-9000-system/models/vision/
+
+# Python virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Node / Vite / Tauri build outputs
+node_modules/
+hal-9000-system/src/ui/dist/
+hal-9000-system/src/ui/src-tauri/target/
+hal-9000-system/dist/
+hal-9000-system/bin/
+
+# Android / Gradle build outputs & local SDK paths
+hal-9000-android/.gradle/
+hal-9000-android/.kotlin/
+hal-9000-android/build/
+hal-9000-android/app/build/
+hal-9000-android/local.properties
+*.iml
+*.keystore
+*.jks
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

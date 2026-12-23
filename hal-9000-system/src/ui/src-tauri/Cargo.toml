@@ -1,0 +1,13 @@
+[package]
+name = "hal-9000-shell"
+version = "1.0.0"
+description = "HAL 9000 Portable Tauri v2 Desktop Shell"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
